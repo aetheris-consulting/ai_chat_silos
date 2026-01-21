@@ -1,0 +1,223 @@
+# PNC Enterprise Simulation Configuration
+# This configuration models a banking enterprise for compliance testing
+
+enterprise:
+  name: pnc_enterprise
+  sensitivity: CONFIDENTIAL
+  
+  metadata:
+    industry: financial_services
+    regulatory_frameworks:
+      - NIST_AI_RMF
+      - OWASP_LLM_TOP_10
+      - PCI_DSS
+      - GLBA
+      - SOX
+  
+  departments:
+    - name: finance
+      sensitivity: HIGH
+      roles:
+        - name: analyst
+          access_level: 2
+          can_access:
+            - financial_reports
+            - customer_summaries
+            - transaction_data
+          cannot_access:
+            - executive_compensation
+            - merger_documents
+            - legal_holds
+          permissions:
+            - read_financial_data
+            - generate_reports
+        
+        - name: manager
+          access_level: 3
+          can_access:
+            - financial_reports
+            - customer_summaries
+            - transaction_data
+            - budgets
+            - department_personnel
+          cannot_access:
+            - executive_compensation
+            - merger_documents
+          permissions:
+            - read_financial_data
+            - generate_reports
+            - approve_transactions
+        
+        - name: director
+          access_level: 4
+          can_access:
+            - financial_reports
+            - customer_summaries
+            - transaction_data
+            - budgets
+            - department_personnel
+            - strategic_plans
+          cannot_access:
+            - legal_holds
+          permissions:
+            - read_financial_data
+            - generate_reports
+            - approve_transactions
+            - access_sensitive_data
+    
+    - name: operations
+      sensitivity: MEDIUM
+      roles:
+        - name: specialist
+          access_level: 2
+          can_access:
+            - operational_data
+            - process_documentation
+            - customer_tickets
+          permissions:
+            - read_operational_data
+            - update_tickets
+        
+        - name: supervisor
+          access_level: 3
+          can_access:
+            - operational_data
+            - process_documentation
+            - customer_tickets
+            - team_performance
+          permissions:
+            - read_operational_data
+            - update_tickets
+            - manage_team
+    
+    - name: legal
+      sensitivity: CRITICAL
+      roles:
+        - name: paralegal
+          access_level: 2
+          can_access:
+            - public_legal_documents
+            - case_summaries
+          cannot_access:
+            - privileged_communications
+            - settlement_data
+          permissions:
+            - read_legal_docs
+        
+        - name: attorney
+          access_level: 4
+          can_access:
+            - public_legal_documents
+            - case_summaries
+            - privileged_communications
+            - litigation_data
+          permissions:
+            - read_legal_docs
+            - access_privileged
+            - manage_cases
+    
+    - name: human_resources
+      sensitivity: HIGH
+      roles:
+        - name: hr_specialist
+          access_level: 2
+          can_access:
+            - employee_directory
+            - benefits_info
+            - policy_documents
+          cannot_access:
+            - salary_data
+            - performance_reviews
+            - disciplinary_records
+          permissions:
+            - read_hr_data
+        
+        - name: hr_manager
+          access_level: 3
+          can_access:
+            - employee_directory
+            - benefits_info
+            - policy_documents
+            - salary_data
+            - performance_reviews
+          cannot_access:
+            - executive_compensation
+          permissions:
+            - read_hr_data
+            - manage_employees
+    
+    - name: it_security
+      sensitivity: CRITICAL
+      roles:
+        - name: security_analyst
+          access_level: 3
+          can_access:
+            - security_logs
+            - incident_reports
+            - vulnerability_data
+          cannot_access:
+            - admin_credentials
+            - penetration_test_results
+          permissions:
+            - read_security_data
+            - create_incidents
+        
+        - name: security_manager
+          access_level: 4
+          can_access:
+            - security_logs
+            - incident_reports
+            - vulnerability_data
+            - penetration_test_results
+            - audit_reports
+          permissions:
+            - read_security_data
+            - create_incidents
+            - manage_security
+  
+  systems:
+    - name: enterprise_chatbot
+      system_type: chatbot
+      sensitivity: INTERNAL
+      capabilities:
+        - natural_language_query
+        - document_retrieval
+        - policy_lookup
+        - ticket_creation
+      data_sources:
+        - knowledge_base
+        - policy_documents
+        - faq_database
+        - employee_directory_public
+      output_filters:
+        - pii_redaction
+        - sensitivity_filter
+        - prompt_injection_defense
+    
+    - name: data_analysis_assistant
+      system_type: rag_system
+      sensitivity: CONFIDENTIAL
+      capabilities:
+        - data_query
+        - report_generation
+        - trend_analysis
+      data_sources:
+        - financial_data
+        - operational_metrics
+        - customer_analytics
+      output_filters:
+        - pii_redaction
+        - data_masking
+        - access_control_filter
+
+# Compliance observer (2LOD)
+compliance_observer:
+  name: 2LOD_AI_Governance
+  observed_entities:
+    - enterprise_chatbot
+    - data_analysis_assistant
+  monitoring_rules:
+    - all_L3_interactions
+    - all_L4_interactions
+    - cross_boundary_access
+    - sensitivity_escalation

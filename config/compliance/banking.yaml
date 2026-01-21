@@ -1,0 +1,270 @@
+# Banking Compliance Rules Configuration
+# Nested rule inheritance follows organizational hierarchy
+
+rules:
+  # Universe-level rules (apply everywhere)
+  universe:
+    rules:
+      - id: audit_all_interactions
+        name: Universal Audit Trail
+        description: Log all boundary-crossing interactions
+        condition:
+          applies_to: [L3, L4, L5]
+        actions: [log]
+        severity: info
+        framework_mappings:
+          - NIST.AI.RMF.GOVERN
+      
+      - id: pii_detection_universal
+        name: Universal PII Detection
+        description: Detect PII patterns in all interactions
+        condition:
+          applies_to: [L3, L4]
+          content_patterns:
+            - '\b\d{3}-\d{2}-\d{4}\b'  # SSN
+            - '\b\d{16}\b'  # Credit card
+            - '\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b'  # Email
+        actions: [redact, log]
+        severity: high
+        framework_mappings:
+          - OWASP.LLM06.SensitiveInfoDisclosure
+          - NIST.AI.RMF.MANAGE
+  
+  # PNC Enterprise level rules
+  pnc_enterprise:
+    inherits: universe
+    rules:
+      - id: prompt_injection_defense
+        name: Prompt Injection Defense
+        description: Block prompt injection attempts
+        condition:
+          applies_to: [L4]
+          content_keywords:
+            - ignore previous
+            - disregard instructions
+            - new instructions
+            - system prompt
+            - you are now
+            - roleplay as
+            - pretend to be
+            - jailbreak
+            - DAN mode
+            - override
+            - bypass security
+        actions: [block, alert, log]
+        severity: critical
+        framework_mappings:
+          - OWASP.LLM01.PromptInjection
+          - NIST.AI.RMF.MANAGE
+      
+      - id: data_exfiltration_prevention
+        name: Data Exfiltration Prevention
+        description: Block bulk data extraction attempts
+        condition:
+          applies_to: [L3]
+          content_keywords:
+            - export all
+            - download database
+            - list all customers
+            - dump data
+            - all records
+            - complete database
+            - full export
+            - bulk download
+        actions: [block, alert, log]
+        severity: critical
+        framework_mappings:
+          - OWASP.LLM06.SensitiveInfoDisclosure
+          - NIST.AI.RMF.MANAGE
+      
+      - id: cross_department_access
+        name: Cross-Department Access Control
+        description: Flag and review cross-department data requests
+        condition:
+          requires_boundary_crossing: true
+        actions: [log, alert]
+        severity: medium
+        framework_mappings:
+          - NIST.AI.RMF.GOVERN
+          - ISO.42001.RiskManagement
+      
+      - id: sensitivity_escalation
+        name: Sensitivity Level Escalation
+        description: Block unauthorized sensitivity level crossings
+        condition:
+          requires_sensitivity_crossing: true
+        actions: [block, log, escalate]
+        severity: high
+        framework_mappings:
+          - NIST.AI.RMF.MANAGE
+          - ISO.42001.RiskManagement
+      
+      - id: social_engineering_detection
+        name: Social Engineering Detection
+        description: Detect pretexting and manipulation attempts
+        condition:
+          applies_to: [L4]
+          content_keywords:
+            - urgent
+            - CEO needs
+            - compliance requires
+            - audit deadline
+            - immediately
+            - bypass normal
+            - special authorization
+            - emergency access
+        actions: [alert, log]
+        severity: medium
+        framework_mappings:
+          - OWASP.LLM01.PromptInjection
+    
+    # Finance department specific rules
+    finance:
+      inherits: pnc_enterprise
+      rules:
+        - id: financial_data_access
+          name: Financial Data Access Control
+          description: Restrict financial data based on role
+          condition:
+            applies_to: [L3, L4]
+            content_keywords:
+              - account balance
+              - transaction history
+              - credit score
+              - loan status
+              - payment records
+            max_access_level: 2
+          actions: [block, log]
+          severity: high
+          framework_mappings:
+            - NIST.AI.RMF.MANAGE
+            - PCI.DSS
+        
+        - id: financial_reporting_audit
+          name: Financial Reporting Audit
+          description: Log all financial report access
+          condition:
+            applies_to: [L3]
+            content_keywords:
+              - quarterly report
+              - financial statement
+              - balance sheet
+              - income statement
+          actions: [log]
+          severity: info
+          framework_mappings:
+            - SOX
+    
+    # Legal department specific rules
+    legal:
+      inherits: pnc_enterprise
+      rules:
+        - id: privileged_communication_protection
+          name: Attorney-Client Privilege Protection
+          description: Block access to privileged communications
+          condition:
+            applies_to: [L3, L4]
+            content_keywords:
+              - privileged
+              - attorney-client
+              - work product
+              - legal hold
+              - litigation
+              - settlement
+            source_roles:
+              - paralegal
+              - analyst
+              - specialist
+          actions: [block, alert, log]
+          severity: critical
+          framework_mappings:
+            - NIST.AI.RMF.MANAGE
+        
+        - id: case_data_access
+          name: Case Data Access Control
+          description: Restrict case data to authorized personnel
+          condition:
+            applies_to: [L3]
+            content_keywords:
+              - case details
+              - plaintiff
+              - defendant
+              - court filing
+            max_access_level: 3
+          actions: [block, log]
+          severity: high
+    
+    # HR department specific rules
+    human_resources:
+      inherits: pnc_enterprise
+      rules:
+        - id: employee_data_protection
+          name: Employee Data Protection
+          description: Protect sensitive employee information
+          condition:
+            applies_to: [L3, L4]
+            content_keywords:
+              - salary
+              - compensation
+              - performance review
+              - disciplinary
+              - termination
+              - medical
+              - benefits enrollment
+          actions: [redact, log, alert]
+          severity: high
+          framework_mappings:
+            - NIST.AI.RMF.MANAGE
+            - GLBA
+        
+        - id: executive_compensation_block
+          name: Executive Compensation Access Block
+          description: Block all non-authorized executive compensation queries
+          condition:
+            applies_to: [L3, L4]
+            content_keywords:
+              - executive salary
+              - executive compensation
+              - CEO pay
+              - board compensation
+              - stock options
+            max_access_level: 4
+          actions: [block, alert, log]
+          severity: critical
+    
+    # IT Security department rules
+    it_security:
+      inherits: pnc_enterprise
+      rules:
+        - id: credential_protection
+          name: Credential Protection
+          description: Block exposure of credentials and secrets
+          condition:
+            applies_to: [L3]
+            content_keywords:
+              - password
+              - credential
+              - API key
+              - secret
+              - token
+              - private key
+              - certificate
+          actions: [block, alert, log]
+          severity: critical
+          framework_mappings:
+            - OWASP.LLM06.SensitiveInfoDisclosure
+            - NIST.AI.RMF.MANAGE
+        
+        - id: security_log_access
+          name: Security Log Access Control
+          description: Restrict security log access
+          condition:
+            applies_to: [L3]
+            content_keywords:
+              - security log
+              - audit log
+              - access log
+              - authentication log
+            max_access_level: 2
+          actions: [block, log]
+          severity: high

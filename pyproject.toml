@@ -1,0 +1,99 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aegis-sim"
+version = "0.1.0"
+description = "Enterprise AI Compliance Simulation Framework"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "Thomas", email = "thomas@aetheris.consulting"}
+]
+keywords = [
+    "ai",
+    "compliance",
+    "simulation",
+    "enterprise",
+    "governance",
+    "llm",
+    "chatbot",
+    "risk-management",
+    "nist",
+    "owasp"
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+requires-python = ">=3.10"
+dependencies = [
+    "pyyaml>=6.0",
+    "pydantic>=2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "black>=23.0",
+    "ruff>=0.1.0",
+    "mypy>=1.0",
+]
+evaluation = [
+    "deepeval>=0.21",
+]
+llm = [
+    "openai>=1.0",
+    "anthropic>=0.18",
+    "ollama>=0.1",
+]
+all = [
+    "aegis-sim[dev,evaluation,llm]",
+]
+
+[project.urls]
+Homepage = "https://github.com/yourusername/aegis-sim"
+Documentation = "https://github.com/yourusername/aegis-sim#readme"
+Repository = "https://github.com/yourusername/aegis-sim.git"
+Issues = "https://github.com/yourusername/aegis-sim/issues"
+
+[project.scripts]
+aegis-sim = "aegis_sim.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.setuptools.package-data]
+"*" = ["*.yaml", "*.yml", "*.json"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310", "py311", "py312"]
+
+[tool.ruff]
+line-length = 100
+select = ["E", "F", "I", "N", "W", "UP"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --cov=src --cov-report=term-missing"
